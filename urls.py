@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 from django.contrib.auth import views as auth_views
 
+from .forms import DynamicDomainPasswordResetForm
 from .views import (
     SignUpView,
     CustomLoginView,
@@ -29,7 +30,8 @@ urlpatterns = [
     path(
         'password_reset/',
         auth_views.PasswordResetView.as_view(
-            template_name='profile657/password_reset_form.html'
+            template_name='profile657/password_reset_form.html',
+            form_class=DynamicDomainPasswordResetForm
         ),
         name='password_reset',
     ),

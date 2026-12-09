@@ -1,11 +1,28 @@
 from django import forms
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import UserCreationForm, PasswordResetForm
+from django.contrib.sites.models import Site
+from django.contrib.sites.shortcuts import get_current_site
 
 from .models import PasswordDelegation
 
 User = get_user_model()
+
+
+try:
+    from wagtail.models import Site as WagtailSite
+except:
+    pass
+
+
+def get_django_site(request):
+    try:
+        hostname = WagtailSite.find_for_request(request).hostname
+        current_site = Site.objects.filter(domain__icontains=hostname).first()
+    except:
+        current_site = get_current_site(request)
+    return current_site
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -68,3 +85,34 @@ class EmailUpdateForm(forms.ModelForm):
         ):
             raise forms.ValidationError('The e-mailadress is wrong.')
         return email
+
+
+class DynamicDomainPasswordResetForm(PasswordResetForm):
+    def save(
+        self,
+        domain_override=None,
+        subject_template_name="registration/password_reset_subject.txt",
+        email_template_name="registration/password_reset_email.html",
+        use_https=False,
+        token_generator=None,
+        from_email=None,
+        request=None,
+        html_email_template_name=None,
+        extra_email_context=None,
+    ):
+        if request is not None and not domain_override:
+            current_site = get_django_site(request)
+            domain_override = current_site.domain
+            use_https = request.is_secure()
+
+        return super().save(
+            domain_override=domain_override,
+            subject_template_name=subject_template_name,
+            email_template_name=email_template_name,
+            use_https=use_https,
+            token_generator=token_generator,
+            from_email=from_email,
+            request=request,
+            html_email_template_name=html_email_template_name,
+            extra_email_context=extra_email_context,
+        )
