@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: profile657
-Version: 0.7.0a0
+Version: 0.8.0a0
 Summary: A simple Django signup and login app.
 Author: Oscar F
 License-Expression: MIT
@@ -64,6 +64,7 @@ and
 ``` python
 PROFILE657_SIGNUP_LOCKED = True
 PROFILE657_PASSWORD_DELEGATION = False
+PROFILE657_MAGIC_LINK = False
 
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/profile/'
