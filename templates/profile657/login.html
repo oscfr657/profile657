@@ -41,6 +41,11 @@
                 </tr>
             </table>
             <input type="submit" value="login">
+            {% if magic_link %}
+            <button type="submit" name="action" value="magic_link" formnovalidate>
+                Get magic login link
+            </button>
+            {% endif %}
             <input type="hidden" name="next" value="{{ next }}">
         </form>
         <p><a href="{% url 'profile657:password_reset' %}">Lost password?</a></p>

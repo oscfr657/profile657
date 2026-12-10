@@ -9,6 +9,7 @@ from .views import (
     update_email_view,
     managed_users_view,
     reset_delegated_password_view,
+    magic_login_verify,
 )
 
 app_name = 'profile657'
@@ -19,6 +20,11 @@ urlpatterns = [
         r'signup/(?P<password>[a-zA-Z0-9-]*)/$', SignUpView.as_view(), name='signup'
     ),
     path('login/', CustomLoginView.as_view(), name='login'),
+    path(
+        'login/magic/<str:token>/',
+        magic_login_verify,
+        name='magic_login_verify',
+    ),
     path('profile/', profile_view, name='profile'),
     path('update-email/', update_email_view, name='update_email'),
     path('managed-users/', managed_users_view, name='managed_users'),
