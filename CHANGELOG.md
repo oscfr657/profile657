@@ -4,6 +4,14 @@
 
 ## commits ##
 
+### 10 Dec 2026 ###
+
+    docs: updated CHANGELOG
+    build: 0.8.0a0
+    chore: Black
+    feat: added magic link login.
+    feat: created a site aware password reset form.
+
 ### 16 Nov 2026 ###
 
     build: 0.7.0a0
