@@ -37,7 +37,7 @@ urlpatterns = [
         'password_reset/',
         auth_views.PasswordResetView.as_view(
             template_name='profile657/password_reset_form.html',
-            form_class=DynamicDomainPasswordResetForm
+            form_class=DynamicDomainPasswordResetForm,
         ),
         name='password_reset',
     ),

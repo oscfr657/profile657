@@ -25,7 +25,6 @@ from .forms import EmailUpdateForm, CustomUserCreationForm
 from .utils import get_current_key
 from .tokens import create_login_token, verify_login_token
 
-
 try:
     from wagtail.models import Site as WagtailSite
 except:
@@ -154,7 +153,7 @@ class CustomLoginView(LoginView):
             if not username:
                 messages.error(
                     request,
-                    'Please enter your username or email address in the username field.'
+                    'Please enter your username or email address in the username field.',
                 )
                 return redirect('profile657:login')
             next_url = request.POST.get('next') or request.GET.get('next', '')
