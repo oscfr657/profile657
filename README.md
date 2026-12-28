@@ -121,9 +121,65 @@ python -m black . -S -t py312 -t py313 -t py314 --extend-exclude .migrations
 python manage.py test profile657
 ```
 
-Update version in VERSION.txt
+#### Run Playwright tests ####
 
-Update CHANGELOG.md
+The browser tests are written in TypeScript and are located in tests/playwright.
+
+They require
+
+* Node.js and npm
+* Google Chrome
+* the site running on http://localhost:8000
+* an open signup, `PROFILE657_SIGNUP_LOCKED = False` or an active Key without a password and with invites left
+* `LOGIN_URL` and `LOGIN_REDIRECT_URL` set as in [Django settings](#django-settings)
+
+Install the dependencies
+
+``` bash
+cd tests/playwright
+npm ci
+```
+
+Run all tests
+
+``` bash
+npm test
+```
+
+**Note:** every full run creates a real user, with a username that starts with `pw_e2e_`,
+and uses one invite if the active Key has a limit. Use a development database.
+
+Run all tests except the one that creates a user
+
+``` bash
+npm run test:no-user
+```
+
+Run the tests in one file
+
+``` bash
+npm test -- specs/signup.spec.ts
+```
+
+Run the tests against another address
+
+``` bash
+PLAYWRIGHT_BASE_URL=http://localhost:8080 npm test
+```
+
+Show the report from the last run
+
+``` bash
+npx playwright show-report
+```
+
+Check the types
+
+``` bash
+npm run typecheck
+```
+
+Update version in VERSION.txt
 
 #### Build release ####
 
@@ -131,6 +187,8 @@ Update CHANGELOG.md
 python -m pip install build
 python -m build --sdist
 ```
+
+Update CHANGELOG.md
 
 #### Publish to Git ####
 
