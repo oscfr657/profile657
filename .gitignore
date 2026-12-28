@@ -1,6 +1,7 @@
 .DS_Store
 .idea
 .vscode**
+.claude/
 
 *todo.txt
 *tmp
@@ -9,6 +10,9 @@
 
 node_modules/
 npm-debug.log
+
+package-lock.json
+package.json
 
 env
 .env
@@ -20,3 +24,5 @@ env
 *.psql
 *.sql
 *.dump
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
