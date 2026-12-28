@@ -12,7 +12,7 @@
             {% csrf_token %}
             {{ form }}
             <button type="submit">Sign Up</button>
-            <button onclick="window.history.back()">Cancel</button>
+            <button type="button" onclick="window.history.back()">Cancel</button>
         </form>
     </div>
 {% endblock %}

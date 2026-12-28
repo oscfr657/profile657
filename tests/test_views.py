@@ -413,3 +413,32 @@ class LockedSignupPostTest(TestCase):
         self.assert_signup(self.post(), created=True)
         key.refresh_from_db()
         self.assertEqual(key.invites, 1)
+
+
+@override_settings(PROFILE657_SIGNUP_LOCKED=False, PROFILE657_PASSWORD_DELEGATION=True)
+class CancelButtonTest(TestCase):
+    """Tests that Cancel is a plain button that does not submit the form."""
+
+    def assert_cancel_does_not_submit(self, url):
+        self.assertContains(
+            self.client.get(url),
+            '<button type="button" onclick="window.history.back()">Cancel</button>',
+            html=True,
+        )
+
+    def test_anonymous_pages(self):
+        for name in ('signup', 'password_reset'):
+            with self.subTest(name):
+                self.assert_cancel_does_not_submit(reverse(f'profile657:{name}'))
+
+    def test_logged_in_pages(self):
+        manager = User.objects.create_user(username='cancelmanager')
+        managed = User.objects.create_user(username='cancelmanaged')
+        PasswordDelegation.objects.create(user=managed, trusted_user=manager)
+        self.client.force_login(manager)
+        for url in (
+            reverse('profile657:update_email'),
+            reverse('profile657:reset_delegated_password', args=[managed.pk]),
+        ):
+            with self.subTest(url):
+                self.assert_cancel_does_not_submit(url)
