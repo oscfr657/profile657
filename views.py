@@ -68,13 +68,12 @@ class SignUpView(CreateView):
     success_url = reverse_lazy('login')
     template_name = 'profile657/signup.html'
 
-    def get(self, request, *args, **kwargs):
+    def dispatch(self, request, *args, **kwargs):
+        # Runs for every method, so that a direct POST can not bypass the lock.
         if request.user.is_authenticated:
-            return redirect(f'profile657:profile')
-        PROFILE657_SIGNUP_LOCKED = getattr(settings, 'PROFILE657_SIGNUP_LOCKED', True)
-        if PROFILE657_SIGNUP_LOCKED:
-            current_site = get_django_site(request)
-            current_key = get_current_key(current_site)
+            return redirect('profile657:profile')
+        if getattr(settings, 'PROFILE657_SIGNUP_LOCKED', True):
+            current_key = get_current_key(get_django_site(request))
             if (
                 current_key
                 and current_key.invites is not None
@@ -84,19 +83,12 @@ class SignUpView(CreateView):
                     request,
                     "Registration is currently closed because the invitation quota is exhausted.",
                 )
-                return redirect(f'{settings.LOGIN_URL}')
-            if current_key:
-                if current_key.password:
-                    password = self.kwargs.get('password', None)
-                    if password and password == current_key.password:
-                        return super().get(request, *args, **kwargs)
-                    else:
-                        return redirect(f'{settings.LOGIN_URL}')
-                else:
-                    return super().get(request, *args, **kwargs)
-            else:
-                return redirect(f'{settings.LOGIN_URL}')
-        return super().get(request, *args, **kwargs)
+                return redirect(settings.LOGIN_URL)
+            if not current_key or (
+                current_key.password and kwargs.get('password') != current_key.password
+            ):
+                return redirect(settings.LOGIN_URL)
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         current_site = get_django_site(self.request)

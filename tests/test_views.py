@@ -1,10 +1,13 @@
+from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.sites.models import Site
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 
-from profile657.models import PasswordDelegation
+from profile657.models import Key, PasswordDelegation
 from profile657.tokens import create_login_token
 
 User = get_user_model()
@@ -46,6 +49,7 @@ class AuthenticationViewsTest(TestCase):
         self.assertTrue(user_exists)
         self.assertEqual(response.status_code, 302)
 
+    @override_settings(PROFILE657_SIGNUP_LOCKED=False)
     def test_signup_view_post_missing_email(self):
         """Tests that registration fails if the required email field is missing/blank."""
         data = {
@@ -177,7 +181,9 @@ class PasswordDelegationTests(TestCase):
             password='OtherPassword123!',
         )
 
-    @override_settings(PROFILE657_PASSWORD_DELEGATION=True)
+    @override_settings(
+        PROFILE657_PASSWORD_DELEGATION=True, PROFILE657_SIGNUP_LOCKED=False
+    )
     def test_signup_with_valid_trusted_manager_email(self):
         """Tests that a delegation is created when signing up with a valid manager email."""
         data = {
@@ -195,7 +201,9 @@ class PasswordDelegationTests(TestCase):
         ).exists()
         self.assertTrue(delegation_exists)
 
-    @override_settings(PROFILE657_PASSWORD_DELEGATION=True)
+    @override_settings(
+        PROFILE657_PASSWORD_DELEGATION=True, PROFILE657_SIGNUP_LOCKED=False
+    )
     def test_signup_with_non_existing_trusted_manager_email(self):
         """Tests that sign up fails if the provided manager email does not exist."""
         data = {
@@ -214,7 +222,9 @@ class PasswordDelegationTests(TestCase):
         )
         self.assertFalse(User.objects.filter(username='newsubuser').exists())
 
-    @override_settings(PROFILE657_PASSWORD_DELEGATION=False)
+    @override_settings(
+        PROFILE657_PASSWORD_DELEGATION=False, PROFILE657_SIGNUP_LOCKED=False
+    )
     def test_signup_when_delegation_disabled(self):
         """Tests that the delegation field is ignored and no delegation is created when disabled in settings."""
         data = {
@@ -342,3 +352,64 @@ class MagicLoginVerifyTest(TestCase):
         response = self.verify(create_login_token(self.user.pk))
         self.assertRedirects(response, reverse('profile657:profile'))
         self.assertEqual(str(self.client.session['_auth_user_id']), str(self.user.pk))
+
+
+@override_settings(PROFILE657_SIGNUP_LOCKED=True)
+class LockedSignupPostTest(TestCase):
+    """Tests that a direct POST obeys the same lock as the signup page."""
+
+    def setUp(self):
+        self.signup_url = reverse('profile657:signup')
+        self.login_url = reverse('profile657:login')
+        self.site = Site.objects.create(domain='signup.test', name='signup.test')
+        patcher = patch('profile657.views.get_django_site', return_value=self.site)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def create_key(self, **kwargs):
+        kwargs.setdefault('startdate', timezone.now() - timedelta(days=1))
+        return Key.objects.create(site=self.site, **kwargs)
+
+    def post(self, url=None):
+        data = {
+            'username': 'directpost',
+            'email': 'directpost@example.com',
+            'password1': 'SuperSecretPassword123!',
+            'password2': 'SuperSecretPassword123!',
+        }
+        return self.client.post(url or self.signup_url, data)
+
+    def assert_signup(self, response, created):
+        self.assertRedirects(response, self.login_url)
+        self.assertEqual(User.objects.filter(username='directpost').exists(), created)
+
+    def test_post_without_key_is_rejected(self):
+        self.assert_signup(self.post(), created=False)
+
+    def test_post_with_expired_key_is_rejected(self):
+        self.create_key(enddate=timezone.now() - timedelta(hours=1))
+        self.assert_signup(self.post(), created=False)
+
+    def test_post_without_key_password_is_rejected(self):
+        self.create_key(password='secret')
+        self.assert_signup(self.post(), created=False)
+
+    def test_post_with_wrong_key_password_is_rejected(self):
+        self.create_key(password='secret')
+        url = reverse('profile657:signup', kwargs={'password': 'wrong'})
+        self.assert_signup(self.post(url), created=False)
+
+    def test_post_with_exhausted_invites_is_rejected(self):
+        self.create_key(invites=0)
+        self.assert_signup(self.post(), created=False)
+
+    def test_post_with_correct_key_password_creates_user(self):
+        self.create_key(password='secret')
+        url = reverse('profile657:signup', kwargs={'password': 'secret'})
+        self.assert_signup(self.post(url), created=True)
+
+    def test_post_with_open_key_creates_user_and_uses_invite(self):
+        key = self.create_key(invites=2)
+        self.assert_signup(self.post(), created=True)
+        key.refresh_from_db()
+        self.assertEqual(key.invites, 1)
