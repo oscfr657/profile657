@@ -4,6 +4,17 @@
 
 ## commits ##
 
+### 28 Dec 2026 ###
+
+    docs: updated CHANGELOG
+    build: 0.8.1a0
+    docs: added Playwright instructions to README
+    test: added Playwright tests for signup, magic link and password reset
+    chore: ignore npm package files and Playwright CLI output
+    fix: cancel buttons no longer submit the form
+    fix: signup lock now also applies to direct POST requests
+    fix: invalid or expired magic login link no longer gives a server error
+
 ### 10 Dec 2026 ###
 
     docs: updated CHANGELOG
