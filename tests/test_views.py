@@ -1,8 +1,11 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
 from profile657.models import PasswordDelegation
+from profile657.tokens import create_login_token
 
 User = get_user_model()
 
@@ -303,3 +306,39 @@ class PasswordDelegationTests(TestCase):
         )
         response = self.client.get(reset_url)
         self.assertEqual(response.status_code, 404)
+
+
+class MagicLoginVerifyTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='magicuser',
+            email='magic@example.com',
+            password='MagicPassword123!',
+        )
+
+    def verify(self, token):
+        return self.client.get(
+            reverse('profile657:magic_login_verify', args=[token]), follow=True
+        )
+
+    def test_invalid_token_redirects_to_login(self):
+        """Tests that an invalid link shows an error instead of a server error."""
+        response = self.verify('invalid-token')
+        self.assertRedirects(response, reverse('profile657:login'))
+        self.assertContains(response, 'The login link is invalid or expired.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_expired_token_redirects_to_login(self):
+        """Tests that an expired link shows an error and does not log the user in."""
+        token = create_login_token(self.user.pk)
+        with patch('profile657.tokens.MAX_AGE_SECONDS', -1):
+            response = self.verify(token)
+        self.assertRedirects(response, reverse('profile657:login'))
+        self.assertContains(response, 'The login link is invalid or expired.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_valid_token_logs_in(self):
+        """Tests that a valid link still logs the user in."""
+        response = self.verify(create_login_token(self.user.pk))
+        self.assertRedirects(response, reverse('profile657:profile'))
+        self.assertEqual(str(self.client.session['_auth_user_id']), str(self.user.pk))

@@ -17,7 +17,7 @@ def create_login_token(user_id: int, next_url: str = "") -> str:
     return signed
 
 
-def verify_login_token(token: str) -> tuple[int, str] | None:
+def verify_login_token(token: str) -> tuple[int | None, str]:
     try:
         encoded = signer.unsign(token, max_age=MAX_AGE_SECONDS)
         padded = encoded + "=" * (-len(encoded) % 4)
@@ -36,4 +36,4 @@ def verify_login_token(token: str) -> tuple[int, str] | None:
         logger.warning(
             "Magic login token verification failed: %s (%s)", type(exc).__name__, exc
         )
-        return None
+        return None, ""
